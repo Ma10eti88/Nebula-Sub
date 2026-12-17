@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#05030f">
+<meta name="description" content="Translate, extract, edit and export subtitles in your browser.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Nebula Subs · Subtitle Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05030f;--glass:rgba(16,13,44,.58);--line:rgba(170,160,255,.2);--text:#ecebff;--muted:#a29fc8;--a:#8b6bff;--b:#2fd4ff;--c:#ff5cc8;--ok:#4be0a0;--bad:#ff7b8a;--hl:rgba(139,107,255,.22)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Vazirmatn",system-ui,-apple-system,"Segoe UI",sans-serif}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.neb{position:fixed;inset:-10%;z-index:0;pointer-events:none;background:radial-gradient(55% 45% at 18% 22%,rgba(110,60,255,.30),transparent 70%),radial-gradient(50% 50% at 84% 72%,rgba(0,190,255,.20),transparent 70%),radial-gradient(40% 40% at 62% 8%,rgba(255,60,170,.18),transparent 70%);animation:drift 40s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(-3%,2%) rotate(4deg) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.neb{animation:none}}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:22px 16px 70px}
+h1{font:700 clamp(28px,5vw,44px)/1.1 "Space Grotesk",sans-serif;margin:0;letter-spacing:-.02em;background:linear-gradient(100deg,#fff 10%,#b9a8ff 45%,var(--b) 80%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(139,107,255,.55))}
+.sub{color:var(--muted);margin:6px 0 18px}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 10px 40px rgba(0,0,10,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+.glass h2{font:600 16px "Space Grotesk",sans-serif;margin:0 0 10px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:5px;margin-bottom:14px;border:1px solid var(--line);border-radius:999px;background:var(--glass);backdrop-filter:blur(16px);width:fit-content;max-width:100%}
+nav button{border:0;background:none;color:var(--muted);padding:9px 18px;border-radius:999px;font:600 14px "Space Grotesk",sans-serif;white-space:nowrap}
+nav button.on{color:#fff;background:linear-gradient(100deg,var(--a),#5b7bff 60%,var(--b));box-shadow:0 0 22px rgba(120,100,255,.55)}
+.drop{border:1.5px dashed rgba(170,160,255,.4);border-radius:18px;padding:24px 16px;text-align:center;cursor:pointer;background:rgba(14,11,40,.45);backdrop-filter:blur(10px);transition:.2s}
+.drop:hover,.drop.over{border-color:var(--b);box-shadow:0 0 30px rgba(47,212,255,.25)}
+.drop small{display:block;color:var(--muted);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.chip{border:1px solid var(--line);background:var(--glass);border-radius:999px;padding:3px 12px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.row+.row{margin-top:10px}
+label.f{display:flex;align-items:center;gap:6px;font-size:14px}
+select,input[type=text],input[type=password],input[type=url]{background:rgba(5,3,20,.6);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font:inherit;max-width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--b);outline-offset:1px}
+button{font:inherit;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);padding:8px 15px;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){border-color:var(--b);box-shadow:0 0 16px rgba(47,212,255,.25)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:linear-gradient(100deg,var(--a),#5b7bff 55%,var(--b));border:0;color:#fff;font-weight:600;box-shadow:0 0 24px rgba(120,100,255,.45)}
+.bar{height:7px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b),var(--c));transition:width .2s}
+.status{margin-top:8px;font-size:13px;color:var(--muted);min-height:1.2em}.status.bad{color:var(--bad)}.status.ok{color:var(--ok)}
+.hint{font-size:12.5px;color:var(--muted);margin-top:8px}
+code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px;word-break:break-all}
+.eng{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.eng span{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.eng .g{color:var(--ok)}.eng .r{color:var(--bad)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.workspace.hasmedia{grid-template-columns:minmax(0,400px) minmax(0,1fr)}
+@media(max-width:900px){.workspace.hasmedia{grid-template-columns:minmax(0,1fr)}}
+.player{position:sticky;top:10px;align-self:start}
+video{width:100%;max-height:50vh;background:#000;border-radius:14px}
+video::cue{font-family:Vazirmatn,Tahoma,sans-serif;font-size:1.05em}
+.tablebox{max-height:72vh;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--glass);backdrop-filter:blur(14px)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{position:sticky;top:0;background:#120e32;text-align:left;font-size:12px;color:var(--muted);padding:8px;z-index:1}
+td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+tr.active td{background:var(--hl)}
+td.n{color:var(--muted);width:36px}td.tm{width:86px;white-space:nowrap}td.en{width:36%;white-space:pre-wrap}
+button.lnk{border:0;background:none;padding:0;color:var(--b)}button.ic{padding:2px 8px}
+textarea.fa{width:100%;font-family:Vazirmatn,Tahoma,sans-serif;font-size:15px;direction:rtl;text-align:right;background:rgba(5,3,20,.6);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px 8px;resize:vertical;min-height:3.2em;field-sizing:content}
+.exports{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.stat{color:var(--muted);font-size:13px;margin-left:auto;align-self:center}
+.trk{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.trk b{flex:1 1 220px}
+[hidden]{display:none!important}
+footer{color:var(--muted);font-size:12.5px;margin-top:20px}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas><div class="neb"></div>
+<div class="wrap">
+  <h1>Nebula Subs</h1>
+  <p class="sub">Translate, extract, embed and download — everything for your subtitles, in one galaxy.</p>
+
+  <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose files">
+    <input id="file" type="file" multiple hidden accept=".srt,.vtt,.ass,.ssa,.mkv,.mp4,.webm,.mov,.m4v,.avi,.mp3,.wav,.m4a,.ogg,.flac,video/*,audio/*">
+    <strong>Drop a video and/or subtitle file here</strong> or tap to choose
+    <small>.srt .vtt .ass · mp4, mkv, webm, mp3… Files stay in your browser.</small>
+  </div>
+  <div id="chips" class="chips"></div>
+
+  <nav id="nav">
+    <button data-t="tr" class="on">Translate</button><button data-t="ex">Extract</button><button data-t="ad">Add to video</button><button data-t="dl">Downloader</button>
+  </nav>
+
+  <!-- TRANSLATE -->
+  <section id="t-tr">
+    <div id="mediaCard" class="glass" hidden>
+      <h2>No English subtitles? Generate them from the audio</h2>
+      <div class="row">
+        <label class="f">Speech model <select id="asrModel">
+          <option value="Xenova/whisper-tiny.en">Tiny (~40 MB, fastest)</option>
+          <option value="Xenova/whisper-base.en" selected>Base (~75 MB)</option>
+          <option value="Xenova/whisper-small.en">Small (~250 MB, most accurate)</option></select></label>
+        <button id="asrGo" class="primary">Generate English subtitles</button><button id="asrStop" hidden>Stop</button>
+      </div>
+      <div class="bar"><i id="asrBar"></i></div><div id="asrStatus" class="status"></div>
+      <div class="hint">Runs in your browser; the model downloads once. Works best under ~1 hour. Embedded subtitles? Use the <b>Extract</b> tab.</div>
+    </div>
+
+    <div id="transCard" class="glass" hidden>
+      <h2>Translate to Persian</h2>
+      <div class="row">
+        <label class="f">Engine <select id="engine">
+          <option value="auto">Auto — tests all, uses the fastest in parallel</option>
+          <option value="google">Google</option><option value="lingva">Lingva (Google mirror)</option>
+          <option value="mymemory">MyMemory</option><option value="chrome">Chrome on-device (offline)</option>
+          <option value="libre">LibreTranslate (your server)</option></select></label>
+        <label class="f"><input type="checkbox" id="overwrite"> Overwrite existing</label>
+      </div>
+      <div class="row" id="libreRow" hidden><input type="text" id="ltUrl" placeholder="https://your-libretranslate-server" size="32"><input type="password" id="ltKey" placeholder="API key (optional)" size="18"></div>
+      <div class="row">
+        <label class="f"><input type="checkbox" id="rtl" checked> RTL fix</label>
+        <label class="f"><input type="checkbox" id="digits"> Persian digits</label>
+        <label class="f"><input type="checkbox" id="bom" checked> UTF-8 BOM</label>
+      </div>
+      <div class="row"><button id="go" class="primary">Translate</button><button id="stop" hidden>Stop</button><button id="reset">Clear all</button></div>
+      <div class="bar"><i id="bar"></i></div><div id="status" class="status"></div><div id="eng" class="eng"></div>
+    </div>
+
+    <div id="results" hidden>
+      <div class="exports"><button id="xFa">Persian .srt</button><button id="xVtt">Persian .vtt</button><button id="xBi">Bilingual .srt</button><button id="xEn">English .srt</button><span class="stat" id="stat"></span></div>
+      <div id="ws" class="workspace">
+        <div id="player" class="player" hidden><video id="video" controls playsinline></video><div class="hint">Tap a time to jump to that line.</div></div>
+        <div class="tablebox"><table><thead><tr><th>#</th><th>Time</th><th>English</th><th>Persian (editable)</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXTRACT -->
+  <section id="t-ex" hidden>
+    <div class="glass">
+      <h2>Extract subtitles from a video</h2>
+      <div class="row"><button id="exScan" class="primary">Scan subtitle tracks</button><span id="exName" class="hint"></span></div>
+      <div id="exList"></div><div class="bar"><i id="exBar"></i></div><div id="exSt" class="status"></div>
+      <div class="hint">Reads text subtitle tracks straight from MKV, WebM and MP4/MOV files — no upload, any file size. Picture-based tracks (PGS, VobSub) can't be read as text.</div>
+    </div>
+  </section>
+
+  <!-- ADD -->
+  <section id="t-ad" hidden>
+    <div class="glass">
+      <h2>Add subtitles to your video</h2>
+      <div class="row">
+        <label class="f">Text <select id="bk"><option value="fa">Persian</option><option value="bi">English + Persian</option><option value="en">English</option></select></label>
+        <label class="f">Size <select id="bsz"><option value=".04">Small</option><option value=".05" selected>Medium</option><option value=".065">Large</option></select></label>
+        <label class="f">Quality <select id="bres"><option value="540">540p</option><option value="720" selected>720p</option><option value="1080">1080p</option></select></label>
+        <label class="f"><input type="checkbox" id="bbox" checked> Dark box</label>
+      </div>
+      <div class="row"><button id="bGo" class="primary">Burn subtitles into video</button><button id="bStop" hidden>Stop &amp; save</button></div>
+      <div class="bar"><i id="bBar"></i></div><div id="bSt" class="status"></div>
+      <div id="bOut" hidden style="margin-top:12px"><video id="bVid" controls playsinline></video><div class="row" style="margin-top:10px"><a id="bLink" download><button class="primary" type="button">Save video</button></a></div></div>
+      <div class="hint">The video plays once at normal speed while it is recorded, so a 10-minute video takes 10 minutes. Keep this tab open and visible. Load a video and a subtitle file (or translate first).</div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section id="t-dl" hidden>
+    <div class="glass">
+      <h2>Downloader</h2>
+      <div class="row"><input type="url" id="dUrl" placeholder="Paste a movie or YouTube link" style="flex:1 1 300px"><button id="dGo" class="primary">Download</button></div>
+      <div class="row">
+        <label class="f">Mode <select id="dm"><option value="auto">Video</option><option value="audio">Audio only</option></select></label>
+        <label class="f">Quality <select id="dq"><option>1080</option><option>720</option><option>480</option><option>max</option></select></label>
+      </div>
+      <div class="row"><input type="text" id="cb" placeholder="Your downloader server (Cobalt) URL" size="34"><input type="password" id="cbk" placeholder="API key (optional)" size="16"></div>
+      <div class="bar"><i id="dbar"></i></div><div id="dst" class="status"></div>
+      <div id="ytBox" hidden class="hint">Command-line fallback (works for every site): <code id="ytCmd"></code> <button id="ytCopy" type="button">Copy</button></div>
+      <div class="hint">Direct file links (.mp4, .mkv, .mp3…) download right here. YouTube and streaming pages can't be fetched by any web page on its own — paste the address of a Cobalt server (free, open source) above and they download the same way. Only download what you have the right to save.</div>
+    </div>
+  </section>
+
+  <footer>Privacy: videos never leave your browser. Subtitle text goes only to the translation service you pick.</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),pad=(n,l=2)=>String(n).padStart(l,'0'),sleep=ms=>new Promise(r=>setTimeout(r,ms)),AB=()=>new DOMException('Stopped','AbortError');
+const S={cues:[],media:null,mediaURL:null,base:'subtitles',subName:null,ctl:null,rows:[],trackURL:null,asrStop:false,busy:false};
+const setBar=(s,p)=>$(s).style.width=Math.round(Math.min(1,Math.max(0,p))*100)+'%';
+const say=(sel,t,k)=>{const e=$(sel);e.textContent=t;e.className='status '+(k||'')};
+const msg=(t,k)=>say('#status',t,k);
+
+/* ---------- live galaxy ---------- */
+(()=>{const c=$('#sky'),x=c.getContext('2d'),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;let w,h,st,ga,sh=[],mx=0,my=0,t=0;
+function rs(){w=c.width=innerWidth;h=c.height=innerHeight;
+ st=Array.from({length:Math.min(520,w*h/3200|0)},()=>({x:Math.random()*w,y:Math.random()*h,z:Math.random()*.9+.1,p:Math.random()*6.28}));
+ ga=Array.from({length:2400},(_,i)=>{const r=Math.pow(Math.random(),1.5),a=(i%4)*1.5708+r*5.2+(Math.random()-.5)*.7*(1-r*.4);return{r,a,s:Math.random()*1.6+.4,c:`hsla(${35+r*230},90%,${78-r*18}%,${.5*(1-r*.55)})`}})}
+function f(){t+=.0011;x.globalCompositeOperation='source-over';x.clearRect(0,0,w,h);
+ for(const s of st){const tw=.5+.5*Math.sin(t*50*s.z+s.p);x.fillStyle=`rgba(255,255,255,${.2+.8*tw*s.z})`;x.fillRect((s.x+mx*18*s.z+w)%w,(s.y+my*18*s.z+h)%h,s.z*1.8,s.z*1.8)}
+ const cx=w*.5+mx*30,cy=h*.42+my*20,R=Math.min(w,h)*.62;x.save();x.translate(cx,cy);x.rotate(-.5);x.globalCompositeOperation='lighter';
+ const g=x.createRadialGradient(0,0,0,0,0,R*.35);g.addColorStop(0,'rgba(255,220,170,.5)');g.addColorStop(.3,'rgba(160,110,255,.22)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(-R,-R,R*2,R*2);
+ for(const p of ga){const a=p.a+t*(1.4-p.r*1.1);x.fillStyle=p.c;x.fillRect(Math.cos(a)*p.r*R,Math.sin(a)*p.r*R*.36,p.s,p.s)}x.restore();
+ if(!rm&&Math.random()<.006)sh.push({x:Math.random()*w,y:Math.random()*h*.5,vx:8+Math.random()*6,vy:3+Math.random()*3,l:1});
+ x.globalCompositeOperation='lighter';sh=sh.filter(s=>s.l>0);for(const s of sh){s.x+=s.vx;s.y+=s.vy;s.l-=.018;x.strokeStyle=`rgba(190,220,255,${s.l})`;x.lineWidth=1.6;x.beginPath();x.moveTo(s.x,s.y);x.lineTo(s.x-s.vx*7,s.y-s.vy*7);x.stroke()}
+ if(!rm)requestAnimationFrame(f)}
+addEventListener('resize',()=>{rs();rm&&f()});addEventListener('pointermove',e=>{mx=e.clientX/w-.5;my=e.clientY/h-.5});rs();f()})();
+
+/* ---------- tabs ---------- */
+function tab(k){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));document.querySelectorAll('section[id^=t-]').forEach(s=>s.hidden=s.id!=='t-'+k)}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
+
+/* ---------- time + parsing ---------- */
+function tms(s){const m=s.trim().match(/^(?:(\d+):)?(\d+):(\d+)[,.](\d+)$/);if(!m)return NaN;return((+m[1]||0)*3600+(+m[2])*60+(+m[3]))*1000+ +((m[4]+'00').slice(0,3))}
+function ts(ms,sep){ms=Math.max(0,Math.round(ms));return`${pad(Math.floor(ms/3600000))}:${pad(Math.floor(ms/60000)%60)}:${pad(Math.floor(ms/1000)%60)}${sep}${pad(ms%1000,3)}`}
+function parseSrtVtt(txt){txt=txt.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const out=[];
+ for(const b of txt.split(/\n{2,}/)){const L=b.split('\n'),k=L.findIndex(l=>l.includes('-->'));if(k<0)continue;const[a,r]=L[k].split('-->'),s=tms(a),e=tms(r.trim().split(/\s+/)[0]);if(isNaN(s)||isNaN(e))continue;const t=L.slice(k+1).join('\n').trim();if(t)out.push({start:s,end:e,raw:t})}return out}
+function parseAss(txt){txt=txt.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');let ev=false,fmt=null;const out=[];
+ for(const l of txt.split('\n')){if(/^\[events\]/i.test(l)){ev=true;continue}if(/^\[/.test(l)){ev=false;continue}if(!ev)continue;
+  if(/^format:/i.test(l))fmt=l.slice(7).split(',').map(x=>x.trim().toLowerCase());
+  else if(/^dialogue:/i.test(l)&&fmt){let rest=l.slice(9).trimStart();const p=[];for(let i=0;i<fmt.length-1;i++){const k=rest.indexOf(',');if(k<0)break;p.push(rest.slice(0,k));rest=rest.slice(k+1)}p.push(rest);
+   const s=tms(p[fmt.indexOf('start')]||''),e=tms(p[fmt.indexOf('end')]||''),t=(p[fmt.indexOf('text')]||'').replace(/\\N/gi,'\n');if(!isNaN(s)&&!isNaN(e)&&t.trim())out.push({start:s,end:e,raw:t})}}return out}
+const clean=raw=>raw.replace(/\{[^}]*\}/g,'').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').split('\n').map(s=>s.trim()).filter(Boolean).join('\n');
+function splitUnits(t){const L=t.split('\n');return L.length>1&&L.every(l=>/^[-–—]/.test(l))?L:[L.join(' ')]}
+function makeCues(raw){raw.sort((a,b)=>a.start-b.start);const out=[];for(const r of raw){const en=clean(r.raw);if(!en)continue;out.push({i:out.length,start:r.start,end:r.end,en,units:splitUnits(en),fa:'',tr:[],italic:/^<i>[\s\S]*<\/i>$/i.test(r.raw.trim())})}return out}
+async function readText(f){const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('windows-1252').decode(b)}}
+
+/* ---------- file intake ---------- */
+const SUBEXT=['srt','vtt','ass','ssa'],MEDEXT=['mkv','mp4','webm','mov','m4v','avi','mp3','wav','m4a','ogg','flac'];
+async function addFiles(list){for(const f of list){const ext=(f.name.split('.').pop()||'').toLowerCase();
+ if(SUBEXT.includes(ext)){const t=await readText(f),raw=(ext==='ass'||ext==='ssa')?parseAss(t):parseSrtVtt(t);if(!raw.length){msg('No subtitle lines found in '+f.name,'bad');continue}
+  S.cues=makeCues(raw);S.base=f.name.replace(/\.[^.]+$/,'');S.subName=f.name;msg(`Loaded ${S.cues.length} lines from ${f.name}`,'ok')}
+ else if(f.type.startsWith('video/')||f.type.startsWith('audio/')||MEDEXT.includes(ext)){if(S.mediaURL)URL.revokeObjectURL(S.mediaURL);S.media=f;S.mediaURL=URL.createObjectURL(f);if(!S.subName)S.base=f.name.replace(/\.[^.]+$/,'');$('#video').src=S.mediaURL}
+ else msg('Unsupported file: '+f.name,'bad')}refresh()}
+function refresh(){const ch=[];if(S.subName)ch.push('📄 '+S.subName+` (${S.cues.length} lines)`);if(S.media)ch.push('🎬 '+S.media.name);
+ $('#chips').innerHTML='';ch.forEach(t=>{const d=document.createElement('div');d.className='chip';d.textContent=t;$('#chips').appendChild(d)});
+ $('#mediaCard').hidden=!S.media;$('#transCard').hidden=!S.cues.length;$('#results').hidden=!S.cues.length;$('#player').hidden=!S.media;$('#ws').classList.toggle('hasmedia',!!S.media);
+ $('#exName').textContent=S.media?S.media.name:'Load a video first.';
+ if(S.cues.length){render();refreshTrack()}}
+
+/* ---------- editor table ---------- */
+function render(){const body=$('#rows');body.innerHTML='';S.rows=[];const fr=document.createDocumentFragment();
+ for(const c of S.cues){const tr=document.createElement('tr');tr.dataset.i=c.i;
+  tr.innerHTML=`<td class="n">${c.i+1}</td><td class="tm"><button class="lnk" data-seek="${c.start}">${ts(c.start,'.').slice(0,8)}</button></td><td class="en"></td><td><textarea class="fa" dir="rtl" lang="fa" rows="2"></textarea></td><td><button class="ic" data-re="${c.i}" title="Re-translate">↻</button></td>`;
+  tr.querySelector('.en').textContent=c.en;const ta=tr.querySelector('textarea');ta.value=c.fa;S.rows[c.i]={tr,ta};fr.appendChild(tr)}
+ body.appendChild(fr);updateStat()}
+const updateStat=()=>$('#stat').textContent=`${S.cues.filter(c=>c.fa).length} / ${S.cues.length} translated`;
+$('#rows').addEventListener('input',e=>{if(!e.target.classList.contains('fa'))return;S.cues[+e.target.closest('tr').dataset.i].fa=e.target.value;updateStat();debTrack()});
+$('#rows').addEventListener('click',e=>{const sk=e.target.closest('[data-seek]');if(sk&&S.media){const v=$('#video');v.currentTime=+sk.dataset.seek/1000;v.play().catch(()=>{})}
+ const re=e.target.closest('[data-re]');if(re&&!S.busy)runTranslate([S.cues[+re.dataset.re]],true)});
+
+/* ---------- preview track ---------- */
+let tT;const debTrack=()=>{clearTimeout(tT);tT=setTimeout(refreshTrack,400)};
+function refreshTrack(){if(!S.mediaURL)return;const v=$('#video');v.querySelectorAll('track').forEach(t=>t.remove());if(S.trackURL)URL.revokeObjectURL(S.trackURL);
+ S.trackURL=URL.createObjectURL(new Blob([build('fa','vtt')],{type:'text/vtt'}));const t=document.createElement('track');t.kind='subtitles';t.label='Persian';t.srclang='fa';t.default=true;t.src=S.trackURL;t.addEventListener('load',()=>{t.track.mode='showing'});v.appendChild(t);if(v.textTracks[0])v.textTracks[0].mode='showing'}
+let la=-1;$('#video').addEventListener('timeupdate',()=>{const t=$('#video').currentTime*1000,c=S.cues.find(c=>t>=c.start&&t<c.end),i=c?c.i:-1;if(i===la)return;
+ if(la>=0&&S.rows[la])S.rows[la].tr.classList.remove('active');la=i;if(i>=0&&S.rows[i]){S.rows[i].tr.classList.add('active');S.rows[i].tr.scrollIntoView({block:'nearest'})}});
+
+/* ---------- export ---------- */
+const RLE='\u202B',PDF='\u202C';
+function faOut(c){let t=c.fa.trim();if(!t)return'';if($('#digits').checked)t=t.replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);let L=t.split('\n');if($('#rtl').checked)L=L.map(l=>RLE+l+PDF);t=L.join('\n');return c.italic?`<i>${t}</i>`:t}
+function build(kind,fmt){const it=S.cues.map(c=>{let text;if(kind==='en')text=c.en;else if(kind==='bi'){const f=faOut(c);text=f?c.en+'\n'+f:c.en}else text=faOut(c)||c.en;return{start:c.start,end:c.end,text}});
+ if(fmt==='vtt')return'WEBVTT\n\n'+it.map(x=>`${ts(x.start,'.')} --> ${ts(x.end,'.')}\n${x.text}\n`).join('\n');
+ return it.map((x,n)=>`${n+1}\n${ts(x.start,',')} --> ${ts(x.end,',')}\n${x.text}\n`).join('\n')}
+function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([($('#bom').checked?'\uFEFF':'')+text],{type:'text/plain;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('#xFa').onclick=()=>dl(S.base+'.fa.srt',build('fa','srt'));$('#xVtt').onclick=()=>dl(S.base+'.fa.vtt',build('fa','vtt'));
+$('#xBi').onclick=()=>dl(S.base+'.en-fa.srt',build('bi','srt'));$('#xEn').onclick=()=>dl(S.base+'.en.srt',build('en','srt'));
+['rtl','digits'].forEach(id=>$('#'+id).addEventListener('change',refreshTrack));
+
+/* ---------- translation: parallel engines with health checks + failover ---------- */
+const sg=(s,ms)=>AbortSignal.any([s,AbortSignal.timeout(ms)]);
+const LINGVA=['https://lingva.ml','https://lingva.thedaviddelta.com','https://translate.plausibility.cloud'];
+let CT;
+const ENG={
+ google:{n:'Google',async fn(q,s){const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fa&dt=t',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+encodeURIComponent(q),signal:s});if(!r.ok)throw Error('HTTP '+r.status);return(await r.json())[0].filter(x=>x&&x[0]!=null).map(x=>x[0]).join('')}},
+ lingva:{n:'Lingva',async fn(q,s){let e;for(const b of LINGVA){try{const r=await fetch(`${b}/api/v1/en/fa/${encodeURIComponent(q)}`,{signal:s});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(!j.translation)throw Error('empty');return j.translation}catch(x){if(s.aborted)throw x;e=x}}throw e}},
+ mymemory:{n:'MyMemory',slow:true,async fn(q,s){const g=[];let c='';for(const l of q.split('\n')){if(c&&(c+'\n'+l).length>450){g.push(c);c=l}else c=c?c+'\n'+l:l}g.push(c);
+  return(await Promise.all(g.map(async t=>{const r=await fetch('https://api.mymemory.translated.net/get?langpair=en|fa&q='+encodeURIComponent(t),{signal:s}),j=await r.json();if(+j.responseStatus!==200)throw Error(j.responseDetails||'limit');return j.responseData.translatedText}))).join('\n')}},
+ chrome:{n:'Chrome on-device',async fn(q){if(!self.Translator)throw Error('Needs Chrome 138+');CT=CT||await Translator.create({sourceLanguage:'en',targetLanguage:'fa'});return CT.translate(q)}},
+ libre:{n:'LibreTranslate',async fn(q,s){const b=$('#ltUrl').value.trim().replace(/\/$/,'');if(!b)throw Error('Enter server URL');const body={q,source:'en',target:'fa',format:'text'},k=$('#ltKey').value.trim();if(k)body.api_key=k;
+  const r=await fetch(b+'/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:s}),j=await r.json();if(!r.ok)throw Error(j.error||'HTTP '+r.status);return j.translatedText}}
+};
+$('#engine').onchange=()=>{$('#libreRow').hidden=$('#engine').value!=='libre'};
+let POOL=[],rr=0;
+function drawEng(){$('#eng').innerHTML=Object.values(ENG).filter(e=>e.ok!==undefined).map(e=>`<span class="${e.dead||!e.ok?'r':'g'}">${e.dead||!e.ok?'✕':'●'} ${e.n}${e.ok?' '+Math.round(e.ms)+' ms':''}</span>`).join('')}
+async function probe(sel,sig){Object.values(ENG).forEach(e=>delete e.ok);
+ if(sel!=='auto'){POOL=[ENG[sel]];ENG[sel].ok=true;ENG[sel].ms=0;ENG[sel].fail=0;ENG[sel].dead=false;drawEng();return POOL}
+ const L=['google','lingva','mymemory'];if($('#ltUrl').value.trim())L.push('libre');
+ await Promise.all(L.map(async k=>{const e=ENG[k],t=performance.now();e.fail=0;e.dead=false;try{const r=await e.fn('Hello, how are you?',sg(sig,6000));if(!/[\u0600-\u06FF]/.test(r))throw Error('bad');e.ms=performance.now()-t;e.ok=true}catch{e.ok=false}drawEng()}));
+ POOL=L.map(k=>ENG[k]).filter(e=>e.ok).sort((a,b)=>a.ms-b.ms);return POOL}
+function order(){const a=POOL.filter(e=>!e.dead),f=a.filter(e=>!e.slow),s=a.filter(e=>e.slow);rr++;return[...f.map((_,i)=>f[(rr+i)%f.length]),...s]}
+async function T(units,sig){let err;const q=units.join('\n');
+ for(const e of order()){try{const r=await e.fn(q,sg(sig,15000)),a=r.split('\n');e.fail=0;if(a.length===units.length)return a;
+   if(units.length>1){const m=units.length>>1;return[...await T(units.slice(0,m),sig),...await T(units.slice(m),sig)]}return[r.replace(/\n/g,' ')]}
+  catch(x){if(sig.aborted)throw AB();err=x;if(++e.fail>=3){e.dead=true;drawEng()}}}
+ throw err||Error('No translation service is reachable')}
+const postfix=s=>s.trim().replace(/\?/g,'؟').replace(/(?<=[\u0600-\u06FF]),/g,'،').replace(/(?<=[\u0600-\u06FF]);/g,'؛');
+function wrap(text,max=42){if(text.length<=max)return text;const n=Math.ceil(text.length/max),tg=text.length/n,W=text.split(' '),L=[];let cur='';
+ for(const w of W){if(cur&&(cur+' '+w).length>tg*1.15&&L.length<n-1){L.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)L.push(cur);return L.join('\n')}
+const compose=c=>{const p=c.tr.map(postfix);return c.units.length===1?wrap(p[0]):p.join('\n')};
+
+async function runTranslate(cues,overwrite){
+ if(S.busy)return;const todo=[];
+ for(const c of cues){if(c.fa&&!overwrite)continue;c.tr=new Array(c.units.length);c.units.forEach((u,k)=>todo.push({c,k,u}))}
+ if(!todo.length){msg('Everything is already translated. Tick "Overwrite" to redo.','');return}
+ S.busy=true;S.ctl=new AbortController();$('#go').disabled=true;$('#stop').hidden=false;const sig=S.ctl.signal;
+ msg('Testing translation services…','');setBar('#bar',0);
+ const pool=await probe($('#engine').value,sig).catch(()=>[]);
+ if(!pool.length){S.busy=false;$('#go').disabled=false;$('#stop').hidden=true;msg('No translation service is reachable from this network. Try a VPN, pick "Chrome on-device" (Chrome 138+, works offline), or add your own LibreTranslate server.','bad');return}
+ const batches=[];let cur=[],len=0;
+ for(const t of todo){if(cur.length>=25||len+t.u.length>1400){batches.push(cur);cur=[];len=0}cur.push(t);len+=t.u.length+1}if(cur.length)batches.push(cur);
+ let done=0,idx=0,fatal=null;
+ const apply=(b,out)=>{b.c.tr[b.k]=out;if(b.c.tr.every(x=>x!==undefined)){b.c.fa=compose(b.c);const r=S.rows[b.c.i];if(r)r.ta.value=b.c.fa}done++;setBar('#bar',done/todo.length);msg(`Translating… ${done} / ${todo.length}`,'')};
+ await Promise.all(Array.from({length:Math.min(8,batches.length)},async()=>{while(idx<batches.length&&!sig.aborted&&!fatal){const b=batches[idx++];
+  try{const o=await T(b.map(x=>x.u),sig);b.forEach((x,k)=>apply(x,o[k]))}catch(e){if(e.name!=='AbortError')fatal=e}}}));
+ S.busy=false;$('#go').disabled=false;$('#stop').hidden=true;updateStat();refreshTrack();
+ if(fatal)msg(`Translation stopped: ${fatal.message}. Progress is kept; press Translate again or try another engine.`,'bad');
+ else if(sig.aborted)msg('Stopped. Progress is kept.','');else{setBar('#bar',1);msg('Done. Review and edit below, then download.','ok')}}
+$('#go').onclick=()=>runTranslate(S.cues,$('#overwrite').checked);$('#stop').onclick=()=>S.ctl&&S.ctl.abort();
+$('#reset').onclick=()=>{if(S.busy)return;if(S.mediaURL)URL.revokeObjectURL(S.mediaURL);Object.assign(S,{cues:[],media:null,mediaURL:null,subName:null,base:'subtitles',rows:[]});
+ $('#video').removeAttribute('src');$('#video').querySelectorAll('track').forEach(t=>t.remove());setBar('#bar',0);msg('','');refresh()};
+
+/* ---------- speech to text (Whisper in browser) ---------- */
+let asr=null,asrName=null;
+function splitLong(r){const t=r.raw;if(t.length<=84)return[r];const P=t.split(/(?<=[.!?,;])\s+/),pc=[];let cur='';for(const p of P){if(cur&&(cur+' '+p).length>80){pc.push(cur);cur=p}else cur=cur?cur+' '+p:p}if(cur)pc.push(cur);
+ const tot=pc.reduce((s,x)=>s+x.length,0),dur=r.end-r.start;let st=r.start;return pc.map(p=>{const d=dur*p.length/tot,o={start:st,end:st+d,raw:p};st+=d;return o})}
+async function transcribe(){if(!S.media||S.busy)return;S.busy=true;S.asrStop=false;$('#asrGo').disabled=true;$('#asrStop').hidden=false;const st=(t,k)=>say('#asrStatus',t,k);
+ try{const model=$('#asrModel').value;
+  if(!asr||asrName!==model){st('Loading speech model…');setBar('#asrBar',0);const{pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+   asr=await pipeline('automatic-speech-recognition',model,{progress_callback:p=>{if(p.status==='progress'){setBar('#asrBar',p.progress/100);st(`Downloading model… ${Math.round(p.progress)}%`)}}});asrName=model}
+  st('Decoding audio…');setBar('#asrBar',0);const ac=new(window.AudioContext||window.webkitAudioContext)({sampleRate:16000});let buf;
+  try{buf=await ac.decodeAudioData(await S.media.arrayBuffer())}catch{throw Error('Could not decode the audio (file too large or unsupported). Extract audio with ffmpeg and upload that.')}
+  const n=buf.length,a=new Float32Array(n);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)a[i]+=d[i]/buf.numberOfChannels}
+  const SR=16000,W=120*SR,raw=[];
+  for(let off=0;off<n;off+=W){if(S.asrStop)throw AB();const seg=a.subarray(off,Math.min(n,off+W));if(seg.length<SR/2)break;st(`Transcribing… ${Math.round(off/n*100)}%`);setBar('#asrBar',off/n);
+   const out=await asr(seg,{return_timestamps:true,chunk_length_s:30,stride_length_s:5}),base=off/SR;
+   for(const ch of out.chunks||[]){const t=(ch.text||'').trim();if(!t||/^\[?\(?(blank_audio|silence)/i.test(t))continue;let[s,e]=ch.timestamp;if(e==null)e=Math.min(s+4,seg.length/SR);raw.push(...splitLong({start:(base+s)*1000,end:(base+e)*1000,raw:t}))}}
+  if(!raw.length)throw Error('No speech was detected.');S.cues=makeCues(raw);S.subName=S.base+' (generated)';setBar('#asrBar',1);st(`Done: ${S.cues.length} lines. Now translate them.`,'ok');refresh()}
+ catch(e){e.name==='AbortError'?st('Stopped.'):st(e.message||String(e),'bad')}finally{S.busy=false;$('#asrGo').disabled=false;$('#asrStop').hidden=true}}
+$('#asrGo').onclick=transcribe;$('#asrStop').onclick=()=>{S.asrStop=true};
+
+/* ---------- extract embedded subtitles (MKV/WebM + MP4/MOV, no libraries) ---------- */
+async function mkv(file,want,onp){
+ let wb=new Uint8Array(0),wo=0;const td=new TextDecoder();
+ const rd=async(o,n)=>{if(o<wo||o+n>wo+wb.length){wo=o;wb=new Uint8Array(await file.slice(o,o+Math.max(n,32768)).arrayBuffer())}return wb.subarray(o-wo,o-wo+n)};
+ const vi=(b,i,id)=>{let l=1,m=128;while(l<9&&!(b[i]&m)){l++;m>>=1}let v=id?b[i]:b[i]&(m-1),a=(b[i]&(m-1))===m-1;for(let k=1;k<l;k++){v=v*256+b[i+k];if(b[i+k]!==255)a=false}return[v,l,a]};
+ const un=b=>{let v=0;for(const x of b)v=v*256+x;return v};
+ const M=new Set([0x18538067,0x1F43B675,0x1654AE6B,0xAE,0xA0]),tracks=[],cues=[];let cur=null,scale=1e6,ct=0,pos=0,last=null,n=0;
+ while(pos<file.size){const h=await rd(pos,12);if(h.length<2)break;const[id,il]=vi(h,0,true),[sz,sl,unk]=vi(h,il,false),ds=pos+il+sl;
+  if(id===0x1F43B675){if(want==null)break;cur=null}
+  if(M.has(id)){if(id===0xAE)tracks.push(cur={});pos=ds;continue}if(unk)break;
+  if(id===0xA3||id===0xA1){const b=await rd(ds,Math.min(sz,16)),[tn,tl]=vi(b,0,false);
+   if(tn===want){const rel=((b[tl]<<8)|b[tl+1])<<16>>16,p=await rd(ds+tl+3,sz-tl-3);cues.push(last={start:(ct+rel)*scale/1e6,end:null,raw:td.decode(p)})}else last=null}
+  else if(id===0x9B&&last)last.end=last.start+un(await rd(ds,sz))*scale/1e6;
+  else if(id===0xE7)ct=un(await rd(ds,sz));else if(id===0x2AD7B1)scale=un(await rd(ds,sz));
+  else if(cur&&[0xD7,0x83,0x86,0x22B59C,0x536E].includes(id)){const d=await rd(ds,Math.min(sz,512)),k={0xD7:'num',0x83:'type',0x86:'codec',0x22B59C:'lang',0x536E:'name'}[id];cur[k]=(k==='num'||k==='type')?un(d):td.decode(d)}
+  pos=ds+sz;if(onp&&!(++n%400)){onp(pos/file.size);await sleep(0)}}
+ const sub=tracks.filter(t=>t.type===17).map(t=>({id:t.num,lang:t.lang||'und',name:t.name||'',codec:t.codec||'',text:/^S_TEXT\//.test(t.codec||'')}));
+ const raw=cues.map((c,i)=>{let t=c.raw;if(/ASS|SSA/.test(want!=null&&(tracks.find(x=>x.num===want)||{}).codec||''))t=t.split(',').slice(8).join(',').replace(/\\N/gi,'\n');return{start:c.start,end:c.end??(cues[i+1]?cues[i+1].start:c.start+3000),raw:t}});
+ return{tracks:sub,raw}}
+async function mp4(file,want,onp){
+ const u8=async(o,n)=>new Uint8Array(await file.slice(o,o+n).arrayBuffer());let pos=0,moov;
+ while(pos<file.size){const h=await u8(pos,16),d=new DataView(h.buffer);let z=d.getUint32(0),hl=8;const t=String.fromCharCode(...h.subarray(4,8));if(z===1){z=Number(d.getBigUint64(8));hl=16}else if(!z)z=file.size-pos;if(t==='moov'){moov=await u8(pos+hl,z-hl);break}if(z<8)break;pos+=z}
+ if(!moov)throw Error('Could not read this MP4 (no index found).');
+ const dv=new DataView(moov.buffer),str=o=>String.fromCharCode(...moov.subarray(o,o+4));
+ function*box(s,e){while(s+8<=e){let z=dv.getUint32(s),h=8;if(z===1){z=Number(dv.getBigUint64(s+8));h=16}else if(!z)z=e-s;if(z<8)return;yield{t:str(s+4),s:s+h,e:s+z};s+=z}}
+ const f=(p,t)=>{for(const b of box(p.s,p.e))if(b.t===t)return b};const tr=[];let ti=0;
+ for(const k of box(0,moov.length)){if(k.t!=='trak')continue;ti++;const md=f(k,'mdia');if(!md)continue;const hd=f(md,'hdlr'),mh=f(md,'mdhd'),mi=f(md,'minf');if(!hd||!mh||!mi)continue;if(!['sbtl','text','subt'].includes(str(hd.s+8)))continue;
+  const stbl=f(mi,'stbl'),stsd=f(stbl,'stsd'),v1=moov[mh.s]===1,l=dv.getUint16(mh.s+(v1?32:20));
+  tr.push({id:ti,lang:String.fromCharCode(((l>>10)&31)+96,((l>>5)&31)+96,(l&31)+96),name:'',codec:str(stsd.s+12),text:str(stsd.s+12)==='tx3g',ts:dv.getUint32(mh.s+(v1?20:12)),stbl})}
+ let raw=[];const t=tr.find(x=>x.id===want);
+ if(t){const g=n=>f(t.stbl,n),stts=g('stts'),stsz=g('stsz'),stsc=g('stsc'),co=g('stco')||g('co64'),c64=co.t==='co64',N=dv.getUint32(stsz.s+8),fx=dv.getUint32(stsz.s+4),dur=[];
+  for(let i=0,p=stts.s+8,c=dv.getUint32(stts.s+4);i<c;i++,p+=8){const k=dv.getUint32(p),d=dv.getUint32(p+4);for(let j=0;j<k;j++)dur.push(d)}
+  const nc=dv.getUint32(co.s+4),sc=[];for(let i=0,p=stsc.s+8,c=dv.getUint32(stsc.s+4);i<c;i++,p+=12)sc.push([dv.getUint32(p),dv.getUint32(p+4)]);
+  let si=0,time=0;for(let ch=0;ch<nc;ch++){let spc=0;for(const[a,b]of sc)if(a<=ch+1)spc=b;let o=c64?Number(dv.getBigUint64(co.s+8+ch*8)):dv.getUint32(co.s+8+ch*4);
+   for(let j=0;j<spc&&si<N;j++,si++){const z=fx||dv.getUint32(stsz.s+12+si*4),d=dur[si]||0,b=await u8(o,z),len=new DataView(b.buffer).getUint16(0);
+    if(len)raw.push({start:time*1000/t.ts,end:(time+d)*1000/t.ts,raw:new TextDecoder().decode(b.subarray(2,2+len))});o+=z;time+=d}if(onp&&!(ch%50))onp(ch/nc)}}
+ return{tracks:tr.map(({stbl,ts,...r})=>r),raw}}
+const exKind=f=>/\.(mp4|m4v|mov)$/i.test(f.name)?mp4:/\.(mkv|webm|mka)$/i.test(f.name)?mkv:null;
+async function exScan(){const fn=S.media&&exKind(S.media);if(!S.media)return say('#exSt','Load a video first (top of the page).','bad');if(!fn)return say('#exSt','Extraction supports MKV, WebM, MP4 and MOV files.','bad');
+ say('#exSt','Scanning…');$('#exList').innerHTML='';
+ try{const r=await fn(S.media,null);if(!r.tracks.length)return say('#exSt','No embedded subtitle tracks found. Use "Generate English subtitles" in the Translate tab instead.','bad');
+  say('#exSt',`Found ${r.tracks.length} subtitle track${r.tracks.length>1?'s':''}.`,'ok');
+  for(const t of r.tracks){const d=document.createElement('div');d.className='trk';d.innerHTML=`<b>Track ${t.id} · ${t.lang} ${t.name?'· '+t.name:''} <span class="hint">(${t.codec.replace('S_TEXT/','')})</span></b>`;
+   if(t.text){for(const[label,go]of[['Download .srt',false],['Load into translator',true]]){const b=document.createElement('button');b.textContent=label;if(go)b.className='primary';b.onclick=()=>exGo(t,go);d.appendChild(b)}}
+   else d.insertAdjacentHTML('beforeend','<span class="hint">Picture-based — can’t be read as text</span>');$('#exList').appendChild(d)}}
+ catch(e){say('#exSt',e.message||String(e),'bad')}}
+async function exGo(t,load){const fn=exKind(S.media);say('#exSt','Extracting… this reads the whole file once.');setBar('#exBar',0);
+ try{const r=await fn(S.media,t.id,p=>{setBar('#exBar',p);say('#exSt',`Extracting… ${Math.round(p*100)}%`)});if(!r.raw.length)throw Error('That track has no text lines.');
+  const cues=makeCues(r.raw);setBar('#exBar',1);say('#exSt',`Extracted ${cues.length} lines.`,'ok');
+  if(load){S.cues=cues;S.subName=`${S.base} [${t.lang}]`;refresh();tab('tr')}else{const old=S.cues;S.cues=cues;dl(`${S.base}.${t.lang}.srt`,build('en','srt'));S.cues=old}}
+ catch(e){say('#exSt',e.message||String(e),'bad')}}
+$('#exScan').onclick=exScan;
+
+/* ---------- add subtitles to video (burn-in, recorded in the browser) ---------- */
+let bStop=false,burnFinish=null;
+async function burn(){
+ if(!S.media||!S.cues.length)return say('#bSt','Load a video and a subtitle file (or translate) first.','bad');
+ if(typeof MediaRecorder==='undefined')return say('#bSt','This browser can’t record video. Use Chrome, Edge or Firefox.','bad');
+ const kind=$('#bk').value,v=document.createElement('video');v.src=S.mediaURL;v.playsInline=true;v.preload='auto';
+ try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=no})}catch{return say('#bSt','Your browser can’t play this video format. Convert it to MP4 first.','bad')}
+ const H=Math.min(v.videoHeight||720,+$('#bres').value),W=Math.round((v.videoWidth||1280)*H/(v.videoHeight||720)/2)*2,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const ac=new AudioContext(),dst=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(dst);
+ const stream=new MediaStream([...c.captureStream(30).getVideoTracks(),...dst.stream.getAudioTracks()]);
+ const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m)),rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6}),ch=[];
+ rec.ondataavailable=e=>e.data.size&&ch.push(e.data);bStop=false;
+ const fs=H*+$('#bsz').value,box=$('#bbox').checked;
+ const draw=()=>{x.drawImage(v,0,0,W,H);const t=v.currentTime*1000,q=S.cues.find(q=>t>=q.start&&t<q.end);
+  if(q){const txt=kind==='en'?q.en:kind==='bi'?(q.fa?q.en+'\n'+q.fa:q.en):(q.fa||q.en),L=txt.split('\n');x.font=`600 ${fs}px Vazirmatn,Tahoma,sans-serif`;x.textAlign='center';x.textBaseline='bottom';x.lineJoin='round';
+   L.forEach((l,i)=>{const y=H-H*.05-(L.length-1-i)*fs*1.3;x.direction=/[\u0600-\u06FF]/.test(l)?'rtl':'ltr';
+    if(box){const w=x.measureText(l).width+fs*.7;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(W/2-w/2,y-fs*1.1,w,fs*1.25)}
+    x.lineWidth=fs/6;x.strokeStyle='#000';x.strokeText(l,W/2,y);x.fillStyle='#fff';x.fillText(l,W/2,y)})}
+  setBar('#bBar',v.currentTime/v.duration);say('#bSt',`Recording… ${Math.round(v.currentTime/v.duration*100)}% — keep this tab open`);
+  if(!v.ended&&!bStop)requestAnimationFrame(draw)};
+ const finish=()=>{if(rec.state!=='inactive')rec.stop()};burnFinish=finish;v.onended=finish;
+ rec.onstop=()=>{v.pause();ac.close();const b=new Blob(ch,{type:mime.split(';')[0]}),u=URL.createObjectURL(b);$('#bVid').src=u;$('#bLink').href=u;$('#bLink').download=S.base+'.subtitled.'+(mime.includes('mp4')?'mp4':'webm');$('#bOut').hidden=false;
+  $('#bGo').disabled=false;$('#bStop').hidden=true;setBar('#bBar',1);say('#bSt','Done. Your video is ready to save.','ok')};
+ $('#bGo').disabled=true;$('#bStop').hidden=false;$('#bOut').hidden=true;await ac.resume();rec.start(1000);try{await v.play()}catch{finish();return say('#bSt','The browser blocked playback. Click Burn again.','bad')}requestAnimationFrame(draw)}
+$('#bGo').onclick=burn;$('#bStop').onclick=()=>{bStop=true;$('#bStop').hidden=true;burnFinish&&burnFinish()};
+
+/* ---------- downloader ---------- */
+try{$('#cb').value=localStorage.cb||'';$('#cbk').value=localStorage.cbk||''}catch{}
+const DIRECT=/\.(mp4|mkv|webm|mov|m4v|avi|mp3|m4a|wav|flac|ogg|srt|vtt|ass)(\?|#|$)/i;
+const dsay=(t,k)=>say('#dst',t,k);
+async function getFile(u,name){
+ try{const r=await fetch(u);if(!r.ok)throw Error('HTTP '+r.status);const tot=+r.headers.get('content-length')||0;let w,ch=[];
+  if(window.showSaveFilePicker){try{w=await(await showSaveFilePicker({suggestedName:name})).createWritable()}catch(e){if(e.name==='AbortError')throw e}}
+  const rd=r.body.getReader();let n=0;for(;;){const{done,value}=await rd.read();if(done)break;n+=value.length;w?await w.write(value):ch.push(value);setBar('#dbar',tot?n/tot:0);dsay(`Downloading… ${(n/1048576).toFixed(1)} MB${tot?' / '+(tot/1048576).toFixed(1)+' MB':''}`)}
+  if(w)await w.close();else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(ch));a.download=name;a.click()}setBar('#dbar',1);dsay('Done — saved.','ok')}
+ catch(e){if(e.name==='AbortError')return dsay('Cancelled.');const a=document.createElement('a');a.href=u;a.download=name;a.target='_blank';a.rel='noopener';a.click();dsay('The site blocks in-page downloads, so the link was handed to your browser to download.','')}}
+async function dGo(){const url=$('#dUrl').value.trim();if(!/^https?:\/\//i.test(url))return dsay('Paste a full link starting with http:// or https://','bad');
+ setBar('#dbar',0);$('#ytBox').hidden=false;$('#ytCmd').textContent=`yt-dlp -f "bv*+ba/b" --merge-output-format mp4 --write-subs --write-auto-subs --sub-langs en --convert-subs srt "${url}"`;
+ if(DIRECT.test(url)){const n=decodeURIComponent(url.split('?')[0].split('/').pop())||'video.mp4';return getFile(url,n)}
+ const api=$('#cb').value.trim().replace(/\/$/,'');if(!api)return dsay('This is a streaming page. Add your Cobalt server URL above to download it here, or copy the command below.','bad');
+ try{localStorage.cb=api;localStorage.cbk=$('#cbk').value}catch{}
+ dsay('Asking the server for the file…');
+ try{const k=$('#cbk').value.trim(),r=await fetch(api+'/',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json',...(k?{Authorization:'Api-Key '+k}:{})},body:JSON.stringify({url,videoQuality:$('#dq').value,downloadMode:$('#dm').value,filenameStyle:'pretty'})}),j=await r.json();
+  if(j.status==='error')throw Error(j.error&&j.error.code||'server error');const item=j.status==='picker'?j.picker[0]:j;await getFile(item.url,j.filename||item.filename||'video.mp4')}
+ catch(e){dsay('Server error: '+(e.message||e)+'. Check the server URL/key, or use the command below.','bad')}}
+$('#dGo').onclick=dGo;$('#ytCopy').onclick=()=>navigator.clipboard.writeText($('#ytCmd').textContent).then(()=>$('#ytCopy').textContent='Copied');
+
+/* ---------- wiring ---------- */
+const drop=$('#drop'),fileIn=$('#file');drop.onclick=()=>fileIn.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click()}};
+fileIn.onchange=()=>{addFiles([...fileIn.files]);fileIn.value=''};
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
+refresh();
+
+// Register the service worker when served over HTTPS (including GitHub Pages).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('PWA setup:', err));
+  });
+}
+</script>
+</body>
+</html>
